@@ -22,7 +22,7 @@
 <div class="full"><label>Special requests</label><textarea id="notes"></textarea></div></div>
 <div class="price"><div class="row"><span>Nightly rate</span><b id="rate">—</b></div><div class="row"><span>Nights</span><b id="nights">—</b></div><div class="row total"><span>Estimated total</span><b id="total">—</b></div></div>
 <button class="btn" id="submit" style="width:100%">Submit booking request</button><p class="hint">Do not enter card details here.</p><div id="formmsg" aria-live="polite"></div></form></div></div></section>
-<footer><div class="wrap row"><div><div class="brand">Balai Fiorella</div><p>Azure Urban Resort Residences, Parañaque<br>WhatsApp: 09156523041</p></div><button class="small" id="adminOpen">Admin dashboard</button></div></footer>
+<footer><div class="wrap row"><div><div class="brand">Balai Fiorella</div><p>Azure Urban Resort Residences, Parañaque<br>WhatsApp: 09488681686</p></div><button class="small" id="adminOpen">Admin dashboard</button></div></footer>
 <div class="modal" id="modal"><div class="modalbox"><div class="row"><h2>Balai Fiorella Admin</h2><button class="small" id="close">Close ✕</button></div>
 <div id="login" class="panel" style="max-width:400px;margin:20px auto"><p>Administrator sign in</p><label>Email</label><input id="aemail" type="email" value="balaifiorella@gmail.com"><label>Password</label><input id="apass" type="password"><button class="btn" id="signin" style="margin-top:12px">Sign in</button><p id="loginmsg" class="error"></p></div>
 <div id="dash" class="hidden"><div class="row"><span id="who"></span><button class="small" id="logout">Sign out</button></div><div class="stats"><div class="stat">All requests<b id="all">0</b></div><div class="stat">Pending<b id="pending">0</b></div><div class="stat">Confirmed<b id="confirmed">0</b></div><div class="stat">Paid<b id="paid">0</b></div></div>
@@ -36,9 +36,42 @@ const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 const WA="639156523041", ready=!SUPABASE_URL.includes("YOUR_PROJECT")&&!SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
 const db=ready?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=x=>document.getElementById(x), cash=n=>"₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2});
-let cfg={nightly_rate:3500,fixed_fee:0,payment_instructions:"Please wait for host confirmation and official payment instructions."},busy=[],records=[],cursor=new Date();cursor.setDate(1);
+let cfg={nightly_rate:3999,fixed_fee:0,payment_instructions:"Please wait for host confirmation and official payment instructions."},busy=[],records=[],cursor=new Date();cursor.setDate(1);
 function nights(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000)}
-function calc(){let n=$("in").value&&$("out").value?nights($("in").value,$("out").value):0;$("rate").textContent=cash(cfg.nightly_rate);$("nights").textContent=n>0?n:"—";$("total").textContent=n>0?cash(n*cfg.nightly_rate+Number(cfg.fixed_fee)):"—"}
+function calc(){
+  let checkin = $("in").value;
+  let checkout = $("out").value;
+  let n = checkin && checkout ? nights(checkin, checkout) : 0;
+  let total = 0;
+
+  if (n > 0) {
+    let date = new Date(checkin + "T12:00:00");
+
+    for (let i = 0; i < n; i++) {
+      let d = new Date(date);
+      let day = d.getDay();
+      let dateKey = d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+
+      let peak =
+        (dateKey >= "2026-12-20" && dateKey <= "2027-01-02") ||
+        (dateKey >= "2027-03-21" && dateKey <= "2027-03-28");
+
+      let rate = peak ? 5999 :
+        (day === 5 || day === 6 || day === 0 ? 4999 : 3999);
+
+      total += rate;
+      date.setDate(date.getDate() + 1);
+    }
+  }
+
+  $("rate").textContent = n > 0 ? cash(total / n) : cash(cfg.nightly_rate);
+  $("nights").textContent = n > 0 ? n : "—";
+  $("total").textContent = n > 0
+    ? cash(total + Number(cfg.fixed_fee))
+    : "—";
+}
 ["in","out"].forEach(k=>$(k).onchange=()=>{if(k==="in")$("out").min=$("in").value;calc()});
 function renderCal(){let f=new Date(cursor.getFullYear(),cursor.getMonth(),1),num=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();$("month").textContent=f.toLocaleDateString("en",{month:"long",year:"numeric"});let h=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="weekday">${x}</div>`).join("");for(let i=0;i<f.getDay();i++)h+='<div></div>';for(let d=1;d<=num;d++){let dt=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=busy.some(x=>dt>=x.checkin&&dt<x.checkout);h+=`<div class="day ${b?"busy":""}">${d}</div>`}$("calendar").innerHTML=h}
 $("prev").onclick=()=>{cursor.setMonth(cursor.getMonth()-1);renderCal()};$("next").onclick=()=>{cursor.setMonth(cursor.getMonth()+1);renderCal()};
