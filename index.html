@@ -16,7 +16,7 @@
 <section class="section" id="book"><div class="wrap layout"><div class="intro"><h2>Let's plan your stay.</h2><p class="muted">Choose dates to estimate your rate, then send a booking request.</p><p class="panel"><b>Payment instructions</b><br><span id="payment">Loading…</span></p><p class="hint">Requests begin as Pending. Your booking is confirmed only after the host approves availability and payment.</p></div>
 <div class="panel"><form id="booking"><div class="grid">
 <div><label>Full name *</label><input id="name" required></div><div><label>Mobile number *</label><input id="phone" required placeholder="09XX XXX XXXX"></div>
-<div><label>Email</label><input id="email" type="email"></div><div><label>Number of guests *</label><select id="guests" required><option value="">Select</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+<div><label>Email</label><input id="email" type="email"></div><div><label>Number of guests *</label><select id="guests" required><option value="">Select</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
 <div><label>Check-in *</label><input id="in" type="date" required></div><div><label>Check-out *</label><input id="out" type="date" required></div>
 <div class="full"><label>Guest ID (optional, if requested)</label><input id="idfile" type="file" accept="image/jpeg,image/png,application/pdf"><p class="hint">Private upload; accessible only to authorized admins. Only submit documents required for property clearance.</p></div>
 <div class="full"><label>Special requests</label><textarea id="notes"></textarea></div></div>
@@ -80,7 +80,7 @@ function calc(){
     ? cash(total + Number(cfg.fixed_fee))
     : "—";
 }
-["in","out"].forEach(k=>$(k).onchange=()=>{if(k==="in")$("out").min=$("in").value;calc()});
+["in","out","guests"].forEach(k=>$(k).onchange=()=>{if(k==="in")$("out").min=$("in").value;calc()});
 function renderCal(){let f=new Date(cursor.getFullYear(),cursor.getMonth(),1),num=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();$("month").textContent=f.toLocaleDateString("en",{month:"long",year:"numeric"});let h=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="weekday">${x}</div>`).join("");for(let i=0;i<f.getDay();i++)h+='<div></div>';for(let d=1;d<=num;d++){let dt=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=busy.some(x=>dt>=x.checkin&&dt<x.checkout);h+=`<div class="day ${b?"busy":""}">${d}</div>`}$("calendar").innerHTML=h}
 $("prev").onclick=()=>{cursor.setMonth(cursor.getMonth()-1);renderCal()};$("next").onclick=()=>{cursor.setMonth(cursor.getMonth()+1);renderCal()};
 async function publicLoad(){if(!db){$("calmsg").textContent="Setup required: configure Supabase keys in index.html and run setup.sql.";return}let [s,b]=await Promise.all([db.from("site_settings").select("*").eq("id",1).single(),db.rpc("public_booked_ranges")]);if(s.data)cfg=s.data;if(b.error)$("calmsg").textContent="Availability temporarily unavailable.";else busy=b.data||[];$("payment").textContent=cfg.payment_instructions;$("rate").textContent=cash(cfg.nightly_rate);renderCal();calc()}
