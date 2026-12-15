@@ -38,18 +38,22 @@ const db=ready?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=x=>document.getElementById(x), cash=n=>"₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2});
 let cfg={nightly_rate:3999,fixed_fee:0,payment_instructions:"Please wait for host confirmation and official payment instructions."},busy=[],records=[],cursor=new Date();cursor.setDate(1);
 function nights(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000)}
+
 function calc(){
   let checkin = $("in").value;
   let checkout = $("out").value;
+  let guestCount = Number($("guests").value || 1);
   let n = checkin && checkout ? nights(checkin, checkout) : 0;
   let total = 0;
 
   if (n > 0) {
     let date = new Date(checkin + "T12:00:00");
+    let extraGuestCharge = Math.max(guestCount - 4, 0) * 500;
 
     for (let i = 0; i < n; i++) {
       let d = new Date(date);
       let day = d.getDay();
+
       let dateKey = d.getFullYear() + "-" +
         String(d.getMonth() + 1).padStart(2, "0") + "-" +
         String(d.getDate()).padStart(2, "0");
@@ -61,13 +65,17 @@ function calc(){
       let rate = peak ? 5999 :
         (day === 5 || day === 6 || day === 0 ? 4999 : 3999);
 
-      total += rate;
+      total += rate + extraGuestCharge;
       date.setDate(date.getDate() + 1);
     }
   }
 
-  $("rate").textContent = n > 0 ? cash(total / n) : cash(cfg.nightly_rate);
+  $("rate").textContent = n > 0
+    ? cash(total / n)
+    : cash(cfg.nightly_rate);
+
   $("nights").textContent = n > 0 ? n : "—";
+
   $("total").textContent = n > 0
     ? cash(total + Number(cfg.fixed_fee))
     : "—";
